@@ -1,0 +1,28 @@
+{
+  "name": "antigravity-mcp-doctor",
+  "version": "0.1.0",
+  "description": "Find, validate, live-probe and convert Google Antigravity MCP server configs.",
+  "type": "module",
+  "bin": {
+    "antigravity-mcp-doctor": "bin/cli.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "antigravity",
+    "mcp",
+    "model-context-protocol",
+    "doctor",
+    "cli"
+  ],
+  "license": "MIT",
+  "files": [
+    "bin",
+    "src",
+    "README.md"
+  ]
+}
