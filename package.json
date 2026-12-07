@@ -20,6 +20,15 @@
     "cli"
   ],
   "license": "MIT",
+  "author": "devloper961-maker (https://github.com/devloper961-maker)",
+  "homepage": "https://github.com/devloper961-maker/antigravity-mcp-doctor#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/devloper961-maker/antigravity-mcp-doctor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/devloper961-maker/antigravity-mcp-doctor/issues"
+  },
   "files": [
     "bin",
     "src",

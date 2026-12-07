@@ -22,21 +22,25 @@ This tool answers: **which file is Antigravity reading, is it valid, and does ea
 
 ## Install
 
-Run from a pinned commit (recommended - `github:` refs otherwise follow the default branch):
+Install from npm:
+
+```bash
+npx antigravity-mcp-doctor find
+```
+
+Or pin a release:
+
+```bash
+npx antigravity-mcp-doctor@0.2.1 find
+```
+
+Or run from a pinned GitHub commit:
 
 ```bash
 npx github:devloper961-maker/antigravity-mcp-doctor#v0.2.1 find
 ```
 
-Or track the latest commit:
-
-```bash
-npx github:devloper961-maker/antigravity-mcp-doctor find
-```
-
 Or clone and run `node bin/cli.js <command>`.
-
-Not published to npm.
 
 ### Antigravity plugin
 
