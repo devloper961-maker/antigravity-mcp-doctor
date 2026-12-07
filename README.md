@@ -2,7 +2,9 @@
 
 Find, validate, live-probe and convert MCP server configs for [Google Antigravity](https://antigravity.google).
 
-Zero dependencies. Node.js 18+.
+Zero dependencies. Node.js 18.17+.
+
+> Not affiliated with or endorsed by Google. Antigravity is a Google product; this is an independent diagnostic CLI.
 
 ## Why
 
@@ -18,30 +20,36 @@ Antigravity MCP setup is a recurring source of confusion:
 
 This tool answers: **which file is Antigravity reading, is it valid, and does each server actually start and speak MCP?**
 
+## Install
+
+Run from a pinned commit (recommended - `github:` refs otherwise follow the default branch):
+
+```bash
+npx github:devloper961-maker/antigravity-mcp-doctor#v0.2.0 find
+```
+
+Or track the latest commit:
+
+```bash
+npx github:devloper961-maker/antigravity-mcp-doctor find
+```
+
+Or clone and run `node bin/cli.js <command>`.
+
+Not published to npm.
+
 ## Commands
 
 | Command | Runs servers? | What it does |
 |---|---|---|
 | `find` | no | Lists every known config location and whether it exists |
-| `check` | no | Validates JSON + schema: one transport per server, field types, duplicate entries, hidden eager tools, placeholder vars, relative `cwd`, literal secrets |
+| `check` | no | Validates JSON + schema: one transport per server, field types, duplicate entries, hidden eager tools, placeholder vars, relative `cwd`, credentials in URLs, literal secrets |
 | `probe` | **yes** | Starts each server exactly as Antigravity would (command, args, env, cwd) and runs a real MCP `initialize` + `tools/list` handshake with a timeout; reports tool count, approximate schema tokens and latency |
 | `convert <file>` | no | Rewrites Cursor / Claude Desktop / VS Code MCP configs into Antigravity's `mcpServers` shape |
 | `doctor` | no | Checks `node`, `npx`, `uvx`, `python`, `pipx` on PATH and config presence |
 | `all` | no | `find` + `doctor` + `check` (default) |
 
-Flags: `--config <path>`, `--server <name>`, `--timeout <seconds>`, `--write <path>`, `--merge`, `--json`.
-
-## Install
-
-Not published to npm yet. Run it straight from this repo:
-
-```bash
-npx github:devloper961-maker/antigravity-mcp-doctor find
-npx github:devloper961-maker/antigravity-mcp-doctor check
-npx github:devloper961-maker/antigravity-mcp-doctor probe
-```
-
-Or clone and run `node bin/cli.js <command>`.
+Flags: `--config <path>`, `--server <name>`, `--timeout <seconds>`, `--write <path>`, `--merge`, `--force`, `--show-secrets`, `--json`.
 
 ## Examples
 
@@ -67,7 +75,18 @@ C:\Users\me\.gemini\config\mcp_config.json
   WARN   supabase: `env.SUPABASE_TOKEN` holds a ${...} placeholder; Antigravity does not document placeholder expansion
 ```
 
-`convert cursor-mcp.json --write ~/.gemini/config/mcp_config.json --merge` keeps existing entries and notes every server it adds.
+`convert` masks secrets by default, and refuses to replace an existing file:
+
+```bash
+# print the converted config (values masked)
+antigravity-mcp-doctor convert cursor-mcp.json
+
+# add new servers, keep the ones already in the Antigravity config
+antigravity-mcp-doctor convert cursor-mcp.json --write ~/.gemini/config/mcp_config.json --merge
+
+# replace the file deliberately
+antigravity-mcp-doctor convert cursor-mcp.json --write ./mcp_config.json --force
+```
 
 ## Config locations
 
@@ -80,24 +99,30 @@ C:\Users\me\.gemini\config\mcp_config.json
 
 The Antigravity UI is authoritative: **Customizations -> MCP Servers -> Copy Config File Path** (or **View raw config**). If your file is elsewhere, pass `--config`.
 
-## Safety
+## Security
 
-- `probe` executes the commands in your own config, with their env. Only run it on servers you trust, exactly as you would trust Antigravity to start them.
-- `check`, `doctor`, `convert` and `find` never execute a server.
-- The probe never writes to your config. `convert --write` is the only command that writes, and only to the path you pass.
+- **`probe` executes commands.** It runs the `command`/`args`/`env` from your own config, exactly as Antigravity would. Only probe servers you trust. `find`, `check`, `doctor` and `convert` never start a server.
+- **No shell interpolation.** `shell: true` is never used. On Windows, `.cmd`/`.bat` shims (for example `npx.cmd`) are launched through `cmd.exe /d /s /c` with every token quoted by the tool; an argument such as `x&echo pwned>file` reaches the server literally and is not executed (covered by a test). Arguments containing `"`, CR or LF cannot be represented safely and are refused.
+- **Secrets are masked in output.** `convert` prints `env`/`header` values and URL credentials as `<redacted>` unless you pass `--show-secrets`. Values copied into the file by `--write` are kept as-is, so treat that file as a secret and keep it private.
+- **No surprise overwrites.** `--write` refuses to replace an existing file unless `--merge` or `--force` is given. On POSIX the file is created with mode `0600`.
+- **Bounded input and output.** Config files over 2 MiB are refused. A server that writes more than 1 MiB to stdout, hangs, or exits early is stopped and reported; on POSIX the whole process group is killed so `npx` wrappers do not leave orphans.
+- **No runtime dependencies.** Nothing is installed at run time; the published tree is `bin/` + `src/` only. `npx github:` executes the default branch, so pin a tag/commit (`#v0.2.0`) if you want reproducibility.
+
+See [SECURITY.md](SECURITY.md) for the threat model and how to report a problem.
 
 ## Limitations
 
 - It diagnoses; it does not patch the Antigravity IDE or its backend. Quota/429 errors, IDE crashes and update breakage are Google-side and out of scope.
 - Remote probing reports `AUTH` for OAuth-protected servers instead of performing the browser login for you.
 - Tool token estimates are `JSON length / 4`, a rough proxy, not a tokenizer.
-- Antigravity's `agy mcp` CLI already manages servers from the terminal; this tool focuses on validation, live probing and migration from other editors.
+- When an argument is passed through a Windows `.cmd`/`.bat` shim, `%VAR%` is expanded by `cmd.exe` - the same thing cmd does for Antigravity. `check` warns about `%VAR%` in `env` values, where Antigravity does not expand it.
 - Merged view when both global and workspace files exist assumes workspace-over-global precedence for duplicate names; the actual precedence is Antigravity's.
+- Antigravity's `agy mcp` CLI already manages servers from the terminal; this tool focuses on validation, live probing and migration from other editors.
 
 ## Development
 
 ```bash
-node --test     # 21 tests: schema, conversion, probing (stdio + HTTP/SSE), config discovery
+node --test     # 33 tests: schema, conversion, masking, shim spawning, probing (stdio + HTTP/SSE), config discovery
 ```
 
 MIT licensed.

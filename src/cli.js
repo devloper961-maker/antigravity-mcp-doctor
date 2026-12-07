@@ -1,9 +1,10 @@
 import fs from "node:fs";
 
 import { candidatePaths, loadEffectiveConfigs, readConfigFile } from "./config.js";
-import { convertConfig } from "./convert.js";
+import { convertConfig, writeConverted } from "./convert.js";
 import { runEnvironmentChecks } from "./doctor.js";
 import { probeServer } from "./probe.js";
+import { maskSecretsInConfig } from "./redact.js";
 import { formatTable, truncate } from "./report.js";
 import { summarize, validateConfig } from "./validate.js";
 
@@ -25,24 +26,39 @@ Flags:
   --server <name>      Probe only this server
   --timeout <seconds>  Per-server probe timeout (default 20)
   --write <path>       Write converted output to a file
-  --merge              Merge converted servers into an existing --write target
+  --merge              Merge into an existing --write target, keeping its entries
+  --force              Allow --write to replace an existing file
+  --show-secrets       Print literal env/header values instead of masking them
   --json               Machine-readable output
   -h, --help           Show this help
 
-Safety: check/doctor/convert never execute a server. probe starts the commands
-from your own config with their env - only run it on servers you trust.
+Safety: check/doctor/convert/find never execute a server. probe starts the
+commands from your own config with their env - only run it on servers you
+trust. Output is masked by default; the file written by --write keeps real
+values and is created owner-only.
 `;
 
 function parseArgs(argv) {
   const options = { rest: [] };
+  const takeValue = (index, flag) => {
+    const value = argv[index + 1];
+    if (value === undefined || value.startsWith("--")) throw new Error(`${flag} needs a value`);
+    return value;
+  };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (arg === "--config") options.config = argv[++index];
+    if (arg === "--config") options.config = takeValue(index++, arg);
     else if (arg === "--json") options.json = true;
-    else if (arg === "--timeout") options.timeout = Number(argv[++index]);
-    else if (arg === "--server") options.server = argv[++index];
-    else if (arg === "--write") options.write = argv[++index];
+    else if (arg === "--timeout") {
+      const raw = takeValue(index++, arg);
+      const seconds = Number(raw);
+      if (!Number.isFinite(seconds) || seconds <= 0) throw new Error(`--timeout must be a positive number of seconds, got \`${raw}\``);
+      options.timeout = seconds;
+    } else if (arg === "--server") options.server = takeValue(index++, arg);
+    else if (arg === "--write") options.write = takeValue(index++, arg);
     else if (arg === "--merge") options.merge = true;
+    else if (arg === "--force") options.force = true;
+    else if (arg === "--show-secrets") options.showSecrets = true;
     else if (arg === "--help" || arg === "-h") options.help = true;
     else if (arg.startsWith("--")) throw new Error(`unknown flag ${arg}`);
     else options.rest.push(arg);
@@ -63,12 +79,14 @@ function cmdFind(options) {
     exists: entry.exists ? "yes" : "no",
     path: entry.path,
   }));
-  console.log(formatTable(rows, [
-    { key: "scope", label: "SCOPE" },
-    { key: "source", label: "SOURCE" },
-    { key: "exists", label: "EXISTS" },
-    { key: "path", label: "PATH" },
-  ]));
+  console.log(
+    formatTable(rows, [
+      { key: "scope", label: "SCOPE" },
+      { key: "source", label: "SOURCE" },
+      { key: "exists", label: "EXISTS" },
+      { key: "path", label: "PATH" },
+    ]),
+  );
   console.log("\nThe official docs name the global user file and the workspace file. The app's");
   console.log('MCP UI shows the file it actually uses ("View raw config" / "Copy Config File Path").');
   return 0;
@@ -147,7 +165,9 @@ async function cmdProbe(options) {
     if (!options.json) {
       const tools = outcome.tools == null ? "-" : String(outcome.tools);
       const tokens = outcome.tokens == null ? "-" : String(outcome.tokens);
-      console.log(`${outcome.status.padEnd(7)} ${name} (${outcome.transport}) tools=${tools} ~tokens=${tokens} ${outcome.latencyMs ?? 0}ms`);
+      console.log(
+        `${outcome.status.padEnd(7)} ${name} (${outcome.transport}) tools=${tools} ~tokens=${tokens} ${outcome.latencyMs ?? 0}ms`,
+      );
       if (outcome.detail) console.log(`        ${truncate(outcome.detail, 200)}`);
     }
   }
@@ -166,27 +186,31 @@ function cmdConvert(options) {
   const raw = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
   const { source, notes, config } = convertConfig(raw);
 
+  const printable = options.showSecrets
+    ? config
+    : { ...config, mcpServers: maskSecretsInConfig(config.mcpServers) };
+
+  let written = null;
   if (options.write) {
-    let final = config;
-    if (options.merge && fs.existsSync(options.write)) {
-      const existing = JSON.parse(fs.readFileSync(options.write, "utf8").replace(/^\uFEFF/, ""));
-      const current = existing.mcpServers || {};
-      for (const [name, server] of Object.entries(config.mcpServers)) {
-        if (current[name]) notes.push(`${name}: already present in ${options.write}, kept the existing entry`);
-        else current[name] = server;
-      }
-      final = { ...existing, mcpServers: current };
-    }
-    fs.writeFileSync(options.write, JSON.stringify(final, null, 2) + "\n", "utf8");
+    written = writeConverted(options.write, config, {
+      merge: options.merge,
+      force: options.force,
+      notes,
+    });
   }
 
   if (options.json) {
-    printJson({ source, notes, config });
+    printJson({ source, notes, config: printable, written });
   } else {
     console.log(`Detected format: ${source}`);
     for (const note of notes) console.log(`note: ${note}`);
-    if (options.write) console.log(`\nWrote ${Object.keys(config.mcpServers).length} server(s) to ${options.write}`);
-    else console.log("\n" + JSON.stringify(config, null, 2));
+    if (written) {
+      console.log(`\nWrote ${written.servers} server(s) to ${written.path}`);
+      if (!options.showSecrets) console.log("The written file keeps real values; this output is masked.");
+    } else {
+      console.log("\n" + JSON.stringify(printable, null, 2));
+      if (!options.showSecrets) console.log("\nValues above are masked. Use --show-secrets to print them, or --write to save the real values.");
+    }
   }
   return 0;
 }
@@ -194,11 +218,13 @@ function cmdConvert(options) {
 function cmdDoctor(options) {
   const rows = runEnvironmentChecks({ configs: candidatePaths() });
   if (options.json) return printJson(rows), 0;
-  console.log(formatTable(rows, [
-    { key: "check", label: "CHECK" },
-    { key: "status", label: "STATUS" },
-    { key: "detail", label: "DETAIL" },
-  ]));
+  console.log(
+    formatTable(rows, [
+      { key: "check", label: "CHECK" },
+      { key: "status", label: "STATUS" },
+      { key: "detail", label: "DETAIL" },
+    ]),
+  );
   return 0;
 }
 

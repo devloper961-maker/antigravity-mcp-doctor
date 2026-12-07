@@ -78,3 +78,15 @@ test("warns about duplicate-looking servers and counts severities", () => {
   assert.equal(counts.errors, 0);
   assert.equal(counts.warnings, 1);
 });
+
+test("warns about credentials in serverUrl and %VAR% env references", () => {
+  const { problems } = validateConfig({
+    mcpServers: {
+      remote: { serverUrl: "https://user:secret@example.test/mcp" },
+      envish: { command: "node", env: { TOKEN: "%GITHUB_TOKEN%" } },
+    },
+  });
+  const lines = messages(problems);
+  assert.ok(lines.some((line) => line.includes("embeds credentials")));
+  assert.ok(lines.some((line) => line.includes("%VAR% reference")));
+});

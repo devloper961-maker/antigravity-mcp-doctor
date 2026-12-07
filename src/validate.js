@@ -53,9 +53,13 @@ export function validateServer(name, server) {
     if (typeof urlValue !== "string" || !isHttpUrl(urlValue)) {
       add("error", "`serverUrl` must be an absolute http(s) URL");
     } else {
-      const host = new URL(urlValue).hostname;
+      const parsed = new URL(urlValue);
+      const host = parsed.hostname;
       if (urlValue.startsWith("http:") && host !== "localhost" && host !== "127.0.0.1" && host !== "::1") {
         add("warning", "remote server uses plain http; prefer https outside localhost");
+      }
+      if (parsed.username || parsed.password) {
+        add("warning", "`serverUrl` embeds credentials; they are stored as plain text in this file");
       }
     }
     if ("url" in server && "serverUrl" in server) {
@@ -85,6 +89,9 @@ export function validateServer(name, server) {
         if (typeof value !== "string") add("error", `\`env.${key}\` must be a string`);
         if (typeof value === "string" && /\$\{[^}]+\}/.test(value)) {
           add("warning", `\`env.${key}\` holds a \${...} placeholder; Antigravity does not document placeholder expansion`);
+        }
+        if (typeof value === "string" && /%[A-Za-z_][A-Za-z0-9_]*%/.test(value)) {
+          add("warning", `\`env.${key}\` holds a %VAR% reference; it is only expanded by cmd.exe, not by Antigravity's env object`);
         }
       }
     }

@@ -1,6 +1,6 @@
 {
   "name": "antigravity-mcp-doctor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Find, validate, live-probe and convert Google Antigravity MCP server configs.",
   "type": "module",
   "bin": {
@@ -23,6 +23,7 @@
   "files": [
     "bin",
     "src",
-    "README.md"
+    "README.md",
+    "SECURITY.md"
   ]
 }

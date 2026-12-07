@@ -63,7 +63,14 @@ export function candidatePaths({
   }));
 }
 
+/** A real mcp_config.json is a few KiB; refuse anything that could be a trap. */
+export const MAX_CONFIG_BYTES = 2 * 1024 * 1024;
+
 export function readConfigFile(file) {
+  const stats = fs.statSync(file);
+  if (stats.size > MAX_CONFIG_BYTES) {
+    throw new Error(`file is ${stats.size} bytes; refusing to parse more than ${MAX_CONFIG_BYTES} bytes`);
+  }
   const text = fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "");
   return JSON.parse(text);
 }
