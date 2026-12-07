@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="MCP Config Doctor">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#0d9488"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="208" height="208" rx="48" fill="url(#bg)"/>
+  <path d="M112 64h32v48h48v32h-48v48h-32v-48H64v-32h48z" fill="#ffffff"/>
+  <circle cx="128" cy="128" r="15" fill="#0f172a"/>
+  <circle cx="128" cy="88" r="7" fill="#0f172a" opacity="0.55"/>
+  <circle cx="128" cy="168" r="7" fill="#0f172a" opacity="0.55"/>
+  <circle cx="88" cy="128" r="7" fill="#0f172a" opacity="0.55"/>
+  <circle cx="168" cy="128" r="7" fill="#0f172a" opacity="0.55"/>
+</svg>

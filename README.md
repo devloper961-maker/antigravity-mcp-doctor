@@ -38,6 +38,20 @@ Or clone and run `node bin/cli.js <command>`.
 
 Not published to npm.
 
+### Antigravity plugin
+
+The repo is also a valid Antigravity plugin (`plugin.json` + `/mcp-doctor` skill) that bundles this CLI, so it works without npm:
+
+```bash
+agy plugin install https://github.com/devloper961-maker/antigravity-mcp-doctor
+```
+
+Then ask Antigravity to diagnose MCP, or run `/mcp-doctor`. The skill runs the bundled CLI from the installed plugin directory. Validate the bundle with:
+
+```bash
+agy plugin validate .
+```
+
 ## Commands
 
 | Command | Runs servers? | What it does |

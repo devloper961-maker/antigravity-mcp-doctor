@@ -1,0 +1,27 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "mcp-config-doctor",
+  "displayName": "MCP Config Doctor",
+  "version": "0.2.0",
+  "description": "Diagnose Antigravity MCP setups: find config files, validate the schema, live-probe servers, and migrate Cursor, Claude and VS Code configs.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Diagnose my MCP servers and tell me which one is failing",
+    "Check my mcp_config.json for schema and transport problems",
+    "Convert my Cursor MCP config to Antigravity format"
+  ],
+  "author": {
+    "name": "devloper961-maker",
+    "url": "https://github.com/devloper961-maker"
+  },
+  "homepage": "https://github.com/devloper961-maker/antigravity-mcp-doctor",
+  "repository": "https://github.com/devloper961-maker/antigravity-mcp-doctor",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "diagnostics",
+    "configuration",
+    "migration",
+    "troubleshooting"
+  ]
+}
