@@ -11,7 +11,7 @@ There is no public Google GitHub repository that accepts third-party tool PRs.
 |---|---|
 | Plugin name | `mcp-config-doctor` |
 | Display name | `MCP Config Doctor` |
-| Version | `0.2.0` |
+| Version | `0.2.1` |
 | Repository | https://github.com/devloper961-maker/antigravity-mcp-doctor |
 | Homepage | https://github.com/devloper961-maker/antigravity-mcp-doctor |
 | License | MIT |

@@ -25,7 +25,7 @@ This tool answers: **which file is Antigravity reading, is it valid, and does ea
 Run from a pinned commit (recommended - `github:` refs otherwise follow the default branch):
 
 ```bash
-npx github:devloper961-maker/antigravity-mcp-doctor#v0.2.0 find
+npx github:devloper961-maker/antigravity-mcp-doctor#v0.2.1 find
 ```
 
 Or track the latest commit:
